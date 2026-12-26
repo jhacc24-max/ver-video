@@ -77,6 +77,8 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         sys.exit("Pon un enlace http(s) o la ruta de un archivo de video.")
     ytdlp = _bin("yt-dlp")
     formato = "ba/b" if modo == "audio" else "bv*[height<=720]+ba/b[height<=720]/b"
+    if modo == "audio" and "tiktok.com" in fuente:       # su "solo audio" es la música, no la voz
+        formato = "b"
     args = [ytdlp, "--ignore-config", "--no-playlist", "--restrict-filenames",
             "--max-filesize", f"{TOPE_MB}M", "--match-filter", f"duration<={TOPE_SEG}",
             "-f", formato, "-o", str(carpeta / "original.%(ext)s"),
@@ -91,7 +93,9 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         txt = " ".join(err)
         if "403" in txt and "proxy" in txt.lower():
             pista = "\nEl acceso a la red de este entorno no deja entrar a ese sitio."
-        elif re.search(r"login|log in|authenticat|NSFW|age", txt, re.I):
+        elif "IP address is blocked" in txt:
+            pista = "\nEl sitio bloquea la IP de este entorno para esa publicación: prueba en tu laptop."
+        elif re.search(r"log ?in\b|authenticat|NSFW|\bage\b", txt, re.I):
             pista = "\nEl sitio pide iniciar sesión: prueba en tu laptop con --cookies-navegador chrome."
         sys.exit("No se pudo bajar el video:\n" + "\n".join(err) + pista)
 
@@ -266,6 +270,7 @@ def main() -> None:
 
     t1 = time.time()
     segs = leer_vtt(carpeta) or []
+    fallo_texto = False
     origen_texto = "subtítulos del sitio"
     sin_audio = not segs and not tiene_audio(video)
     if sin_audio:
@@ -277,6 +282,7 @@ def main() -> None:
         try:
             segs = transcribir(wav, a.modelo, None if a.idioma == "auto" else a.idioma) if wav.exists() else []
         except Exception as e:  # sin modelo o sin red: sigue con los cuadros y lo avisa
+            fallo_texto = True
             segs, origen_texto = [], f"no se pudo transcribir ({type(e).__name__}: {str(e)[:120]})"
     t_texto = time.time() - t1
     bloques = juntar(segs)
@@ -293,6 +299,7 @@ def main() -> None:
     lin += ["", "## Transcripción"]
     lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or [
         "(el video no trae pista de audio: míralo con --modo escenas --hoja)" if sin_audio
+        else "(no se pudo transcribir; ver 'Texto' arriba)" if fallo_texto
         else "(sin voz detectada)"]
     if cuadros:
         lin += ["", "## Cuadros (mirar solo los que hagan falta)"]
