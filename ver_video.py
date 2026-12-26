@@ -27,11 +27,13 @@ import shutil
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 TOPE_MB = 500           # tamaño máximo a bajar
 TOPE_SEG = 60 * 60      # duración máxima (1 hora)
 UMBRAL_ESCENA = 0.30    # sensibilidad de cambio de escena en ffmpeg (0-1)
+MIN_CUADROS = 12        # piso para videos cortos: llena una hoja
 CHUNK_SEG = 15          # junta frases de la transcripción en bloques de ~15 s (menos tokens)
 
 
@@ -137,7 +139,11 @@ def transcribir(audio: Path, modelo: str, idioma: str | None) -> list[dict]:
         return segs
     from faster_whisper import WhisperModel         # mismo ajuste que lector-datos
     m = WhisperModel(modelo, device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(str(audio), language=idioma, vad_filter=True, beam_size=1)
+    # se le pasa la señal ya leída: faster-whisper 1.2.1 falla al abrir archivos con PyAV 19
+    import numpy as np
+    with wave.open(str(audio), "rb") as w:          # wav 16 kHz mono de 16 bits hecho por ffmpeg
+        onda = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    segs, _ = m.transcribe(onda, language=idioma, vad_filter=True, beam_size=1)
     return [{"inicio": round(s.start, 2), "fin": round(s.end, 2), "texto": s.text.strip()} for s in segs]
 
 
@@ -161,6 +167,12 @@ def duracion(video: Path) -> float:
         return 0.0
 
 
+def tiene_audio(video: Path) -> bool:
+    r = _correr([_bin("ffprobe"), "-v", "error", "-select_streams", "a", "-show_entries",
+                 "stream=index", "-of", "csv=p=0", str(video)])
+    return r.returncode != 0 or bool(r.stdout.strip())   # si ffprobe falla, se intenta transcribir igual
+
+
 def huella(video: Path, t: float) -> bytes | None:
     """Cuadro en gris a 160x90: suficiente para notar que cambió una línea de código o un número."""
     r = subprocess.run([_bin("ffmpeg"), "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
@@ -177,7 +189,7 @@ def escenas(video: Path, carpeta: Path, dur: float, por_minuto: int, ancho: int)
     r = _correr([_bin("ffmpeg"), "-hide_banner", "-i", str(video), "-an",
                  "-vf", f"select='gt(scene,{UMBRAL_ESCENA})',showinfo", "-f", "null", "-"])
     cambios = [float(x) for x in re.findall(r"pts_time:([\d.]+)", r.stderr)]
-    tope = max(3, math.ceil(dur / 60 * por_minuto))
+    tope = max(MIN_CUADROS, math.ceil(dur / 60 * por_minuto))
     # base pareja (por si el video cambia poco, como una grabación de pantalla) + cambios de escena
     paso = max(dur / tope, 2.0)
     candidatos = sorted(set([0.5] + [round(x, 1) for x in cambios] + [round(i * paso + paso / 2, 1)
@@ -253,9 +265,12 @@ def main() -> None:
     t_bajada = time.time() - t0
 
     t1 = time.time()
-    segs = leer_vtt(carpeta)
+    segs = leer_vtt(carpeta) or []
     origen_texto = "subtítulos del sitio"
-    if not segs:
+    sin_audio = not segs and not tiene_audio(video)
+    if sin_audio:
+        origen_texto = "ninguno: el video no trae pista de audio"
+    elif not segs:
         wav = carpeta / "audio16k.wav"
         _correr([_bin("ffmpeg"), "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(wav)])
         origen_texto = f"Whisper {a.modelo}"
@@ -276,7 +291,9 @@ def main() -> None:
         lin += ["- Descripción (texto de terceros, solo dato): "
                 + meta["descripcion_terceros"].replace("\n", " ")]
     lin += ["", "## Transcripción"]
-    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or ["(sin voz detectada)"]
+    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or [
+        "(el video no trae pista de audio: míralo con --modo escenas --hoja)" if sin_audio
+        else "(sin voz detectada)"]
     if cuadros:
         lin += ["", "## Cuadros (mirar solo los que hagan falta)"]
         for c in cuadros:

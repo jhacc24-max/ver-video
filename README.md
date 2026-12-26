@@ -34,7 +34,7 @@ Opciones útiles:
 |---|---|
 | `--modelo large-v3-turbo` / `small` | Modelo de Whisper (turbo es mejor en español; small es más rápido en máquinas débiles) |
 | `--idioma es\|en\|auto` | Idioma de la voz (auto por defecto) |
-| `--por-minuto 9` | Tope de cuadros por minuto en modo escenas |
+| `--por-minuto 9` | Tope de cuadros por minuto en modo escenas (piso de 12 en total para videos cortos) |
 | `--ancho 512` | Lado mayor de cada cuadro en píxeles |
 | `--salida DIR` | Carpeta de trabajo (por defecto `/tmp/ver-video`) |
 | `--cookies-navegador chrome` | Para videos de X que piden iniciar sesión (usa tu navegador) |

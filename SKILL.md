@@ -26,7 +26,7 @@ Instalación (una vez por máquina): `pip install -U "yt-dlp[default,curl-cffi]"
 1. **Siempre empieza por el audio** (casi sin tokens):
    `python3 -I ver_video.py "<enlace o archivo>" --modo audio`
    Si el sitio trae subtítulos, los usa y no gasta tiempo en Whisper.
-2. Lee `indice.md` (la ruta sale en el resumen). Si con eso basta, responde.
+2. Lee `indice.md` (la ruta sale en el resumen). Si con eso basta, responde. Si dice que el video no trae pista de audio, pasa directo a las escenas.
 3. **Mira escenas solo si el video muestra cosas que no dice**: pantallas, código, menús, pasos, precios, textos en pantalla.
    `python3 -I ver_video.py "<enlace o archivo>" --modo escenas --hoja`
    Primero mira las hojas (12 cuadros por imagen, vistazo barato). Si un cuadro tiene texto chico que importa, abre ese cuadro suelto de `cuadros/`.
@@ -36,7 +36,7 @@ Instalación (una vez por máquina): `pip install -U "yt-dlp[default,curl-cffi]"
 ## Opciones
 - `--modelo`: `large-v3-turbo` (por defecto, mejor en español) o `small` (más rápido en máquinas débiles como su laptop).
 - `--idioma es|en|auto` (auto por defecto).
-- `--por-minuto 9`: tope de cuadros por minuto. `--ancho 512`: lado mayor de cada cuadro.
+- `--por-minuto 9`: tope de cuadros por minuto (con un piso de 12 en total, para no saltarse pantallas en videos cortos). `--ancho 512`: lado mayor de cada cuadro.
 - `--salida DIR`: carpeta de trabajo (por defecto `/tmp/ver-video`).
 
 ## Tokens aproximados
