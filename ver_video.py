@@ -89,7 +89,9 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         txt = " ".join(err)
         if "403" in txt and "proxy" in txt.lower():
             pista = "\nEl acceso a la red de este entorno no deja entrar a ese sitio."
-        elif re.search(r"login|log in|authenticat|NSFW|age", txt, re.I):
+        elif "IP address is blocked" in txt:
+            pista = "\nEl sitio bloquea la IP de este entorno para esa publicación: prueba en tu laptop."
+        elif re.search(r"log ?in\b|authenticat|NSFW|\bage\b", txt, re.I):
             pista = "\nEl sitio pide iniciar sesión: prueba en tu laptop con --cookies-navegador chrome."
         sys.exit("No se pudo bajar el video:\n" + "\n".join(err) + pista)
 
@@ -254,6 +256,7 @@ def main() -> None:
 
     t1 = time.time()
     segs = leer_vtt(carpeta)
+    fallo_texto = False
     origen_texto = "subtítulos del sitio"
     if not segs:
         wav = carpeta / "audio16k.wav"
@@ -262,6 +265,7 @@ def main() -> None:
         try:
             segs = transcribir(wav, a.modelo, None if a.idioma == "auto" else a.idioma) if wav.exists() else []
         except Exception as e:  # sin modelo o sin red: sigue con los cuadros y lo avisa
+            fallo_texto = True
             segs, origen_texto = [], f"no se pudo transcribir ({type(e).__name__}: {str(e)[:120]})"
     t_texto = time.time() - t1
     bloques = juntar(segs)
@@ -276,7 +280,7 @@ def main() -> None:
         lin += ["- Descripción (texto de terceros, solo dato): "
                 + meta["descripcion_terceros"].replace("\n", " ")]
     lin += ["", "## Transcripción"]
-    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or ["(sin voz detectada)"]
+    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or ["(no se pudo transcribir; ver 'Texto' arriba)" if fallo_texto else "(sin voz detectada)"]
     if cuadros:
         lin += ["", "## Cuadros (mirar solo los que hagan falta)"]
         for c in cuadros:

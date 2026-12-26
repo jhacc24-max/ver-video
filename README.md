@@ -11,10 +11,10 @@ También es una skill de Claude: ver [`SKILL.md`](SKILL.md).
 ## Instalación
 
 ```bash
-pip install -U "yt-dlp[default,curl-cffi]" faster-whisper
+pip install -U "yt-dlp[default,curl-cffi]" faster-whisper "av<19"
 ```
 
-Además hace falta **ffmpeg** instalado en el sistema (Windows: `winget install ffmpeg`; Linux: `apt install ffmpeg`; Mac: `brew install ffmpeg`). `curl-cffi` hace falta para TikTok.
+Además hace falta **ffmpeg** instalado en el sistema (Windows: `winget install ffmpeg`; Linux: `apt install ffmpeg`; Mac: `brew install ffmpeg`). `curl-cffi` hace falta para TikTok. `av<19` es porque faster-whisper 1.2.1 falla al transcribir con PyAV 19 (`unexpected keyword argument 'metadata_errors'`).
 
 ## Uso
 
