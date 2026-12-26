@@ -3,7 +3,8 @@ chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 title Descargar video de X o TikTok
 rem ---------------------------------------------------------------------
-rem  descargar.bat - doble clic, pega el enlace y el video queda en Descargas.
+rem  descargar.bat - doble clic, pega el enlace y el video queda en
+rem  Descargas\Videos X  o  Descargas\Videos TikTok.
 rem  Usa yt-dlp.exe (oficial) y ffmpeg si esta instalado.
 rem  Seguridad: el enlace pegado nunca se ejecuta como comando; solo se
 rem  acepta https:// sin comillas, y yt-dlp corre sin archivos de config.
@@ -59,9 +60,11 @@ if /i not "!URL:~0,8!"=="https://" (
 )
 
 echo.
-echo  Bajando a: !DESTINO!
+echo  Bajando a: !DESTINO!\Videos X  o  Videos TikTok
+rem Carpeta por red dentro de Descargas: "Videos X" y "Videos TikTok" (X se llama Twitter en yt-dlp)
 "!YTDLP!" --ignore-config --no-playlist !FORMATO! --windows-filenames --trim-filenames 150 ^
-  -P "!DESTINO!" -o "%%(uploader,uploader_id|video)s - %%(title).80B [%%(id)s].%%(ext)s" -- "!URL!"
+  --replace-in-metadata extractor_key "\ATwitter\Z" "X" ^
+  -P "!DESTINO!" -o "Videos %%(extractor_key)s/%%(uploader,uploader_id|video)s - %%(title).80B [%%(id)s].%%(ext)s" -- "!URL!"
 if errorlevel 1 (
   echo.
   echo  No se pudo bajar. Prueba:
@@ -70,7 +73,7 @@ if errorlevel 1 (
   echo   - En X, el atajo sin instalar nada: cambia x.com por d.fxtwitter.com en el enlace.
 ) else (
   echo.
-  echo  Listo. El video esta en: !DESTINO!
+  echo  Listo. El video esta en !DESTINO!, carpeta "Videos X" o "Videos TikTok".
 )
 goto pedir
 
