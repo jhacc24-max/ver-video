@@ -40,7 +40,7 @@ Instalación (una vez por máquina): `pip install -U "yt-dlp[default,curl-cffi]"
 - `--salida DIR`: carpeta de trabajo (por defecto `/tmp/ver-video`).
 
 ## Tokens aproximados
-- Modo audio: solo texto, unos 400-460 tokens por minuto (estimado del script en dos videos reales en inglés, de 54 y 82 s). En modo escenas con `--hoja` el total salió en 1 500-1 700 por minuto.
+- Modo audio: solo texto, unos 330-460 tokens por minuto (estimado del script en tres videos reales, en inglés y español, de 54 a 113 s). En modo escenas con `--hoja` el total salió en 1 500-1 700 por minuto.
 - Modo escenas, cuadros sueltos a 512 px: ~200 tokens por cuadro, hasta ~2 000 por minuto con 9 cuadros.
 - Modo escenas con `--hoja`: ~85 tokens por cuadro, ~730 por minuto.
 El resumen del script imprime la cuenta de cada video.

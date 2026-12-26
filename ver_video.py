@@ -75,6 +75,8 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         sys.exit("Pon un enlace http(s) o la ruta de un archivo de video.")
     ytdlp = _bin("yt-dlp")
     formato = "ba/b" if modo == "audio" else "bv*[height<=720]+ba/b[height<=720]/b"
+    if modo == "audio" and "tiktok.com" in fuente:       # su "solo audio" es la música, no la voz
+        formato = "b"
     args = [ytdlp, "--ignore-config", "--no-playlist", "--restrict-filenames",
             "--max-filesize", f"{TOPE_MB}M", "--match-filter", f"duration<={TOPE_SEG}",
             "-f", formato, "-o", str(carpeta / "original.%(ext)s"),
