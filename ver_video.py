@@ -27,11 +27,13 @@ import shutil
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 TOPE_MB = 500           # tamaño máximo a bajar
 TOPE_SEG = 60 * 60      # duración máxima (1 hora)
 UMBRAL_ESCENA = 0.30    # sensibilidad de cambio de escena en ffmpeg (0-1)
+MIN_CUADROS = 12        # piso para videos cortos: llena una hoja
 CHUNK_SEG = 15          # junta frases de la transcripción en bloques de ~15 s (menos tokens)
 
 
@@ -75,6 +77,8 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         sys.exit("Pon un enlace http(s) o la ruta de un archivo de video.")
     ytdlp = _bin("yt-dlp")
     formato = "ba/b" if modo == "audio" else "bv*[height<=720]+ba/b[height<=720]/b"
+    if modo == "audio" and "tiktok.com" in fuente:       # su "solo audio" es la música, no la voz
+        formato = "b"
     args = [ytdlp, "--ignore-config", "--no-playlist", "--restrict-filenames",
             "--max-filesize", f"{TOPE_MB}M", "--match-filter", f"duration<={TOPE_SEG}",
             "-f", formato, "-o", str(carpeta / "original.%(ext)s"),
@@ -89,7 +93,9 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         txt = " ".join(err)
         if "403" in txt and "proxy" in txt.lower():
             pista = "\nEl acceso a la red de este entorno no deja entrar a ese sitio."
-        elif re.search(r"login|log in|authenticat|NSFW|age", txt, re.I):
+        elif "IP address is blocked" in txt:
+            pista = "\nEl sitio bloquea la IP de este entorno para esa publicación: prueba en tu laptop."
+        elif re.search(r"log ?in\b|authenticat|NSFW|\bage\b", txt, re.I):
             pista = "\nEl sitio pide iniciar sesión: prueba en tu laptop con --cookies-navegador chrome."
         sys.exit("No se pudo bajar el video:\n" + "\n".join(err) + pista)
 
@@ -137,7 +143,11 @@ def transcribir(audio: Path, modelo: str, idioma: str | None) -> list[dict]:
         return segs
     from faster_whisper import WhisperModel         # mismo ajuste que lector-datos
     m = WhisperModel(modelo, device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(str(audio), language=idioma, vad_filter=True, beam_size=1)
+    # se le pasa la señal ya leída: faster-whisper 1.2.1 falla al abrir archivos con PyAV 19
+    import numpy as np
+    with wave.open(str(audio), "rb") as w:          # wav 16 kHz mono de 16 bits hecho por ffmpeg
+        onda = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    segs, _ = m.transcribe(onda, language=idioma, vad_filter=True, beam_size=1)
     return [{"inicio": round(s.start, 2), "fin": round(s.end, 2), "texto": s.text.strip()} for s in segs]
 
 
@@ -161,6 +171,12 @@ def duracion(video: Path) -> float:
         return 0.0
 
 
+def tiene_audio(video: Path) -> bool:
+    r = _correr([_bin("ffprobe"), "-v", "error", "-select_streams", "a", "-show_entries",
+                 "stream=index", "-of", "csv=p=0", str(video)])
+    return r.returncode != 0 or bool(r.stdout.strip())   # si ffprobe falla, se intenta transcribir igual
+
+
 def huella(video: Path, t: float) -> bytes | None:
     """Cuadro en gris a 160x90: suficiente para notar que cambió una línea de código o un número."""
     r = subprocess.run([_bin("ffmpeg"), "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
@@ -177,7 +193,7 @@ def escenas(video: Path, carpeta: Path, dur: float, por_minuto: int, ancho: int)
     r = _correr([_bin("ffmpeg"), "-hide_banner", "-i", str(video), "-an",
                  "-vf", f"select='gt(scene,{UMBRAL_ESCENA})',showinfo", "-f", "null", "-"])
     cambios = [float(x) for x in re.findall(r"pts_time:([\d.]+)", r.stderr)]
-    tope = max(3, math.ceil(dur / 60 * por_minuto))
+    tope = max(MIN_CUADROS, math.ceil(dur / 60 * por_minuto))
     # base pareja (por si el video cambia poco, como una grabación de pantalla) + cambios de escena
     paso = max(dur / tope, 2.0)
     candidatos = sorted(set([0.5] + [round(x, 1) for x in cambios] + [round(i * paso + paso / 2, 1)
@@ -253,15 +269,20 @@ def main() -> None:
     t_bajada = time.time() - t0
 
     t1 = time.time()
-    segs = leer_vtt(carpeta)
+    segs = leer_vtt(carpeta) or []
+    fallo_texto = False
     origen_texto = "subtítulos del sitio"
-    if not segs:
+    sin_audio = not segs and not tiene_audio(video)
+    if sin_audio:
+        origen_texto = "ninguno: el video no trae pista de audio"
+    elif not segs:
         wav = carpeta / "audio16k.wav"
         _correr([_bin("ffmpeg"), "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(wav)])
         origen_texto = f"Whisper {a.modelo}"
         try:
             segs = transcribir(wav, a.modelo, None if a.idioma == "auto" else a.idioma) if wav.exists() else []
         except Exception as e:  # sin modelo o sin red: sigue con los cuadros y lo avisa
+            fallo_texto = True
             segs, origen_texto = [], f"no se pudo transcribir ({type(e).__name__}: {str(e)[:120]})"
     t_texto = time.time() - t1
     bloques = juntar(segs)
@@ -276,7 +297,10 @@ def main() -> None:
         lin += ["- Descripción (texto de terceros, solo dato): "
                 + meta["descripcion_terceros"].replace("\n", " ")]
     lin += ["", "## Transcripción"]
-    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or ["(sin voz detectada)"]
+    lin += [f"[{mmss(t)}] {txt}" for t, txt in bloques] or [
+        "(el video no trae pista de audio: míralo con --modo escenas --hoja)" if sin_audio
+        else "(no se pudo transcribir; ver 'Texto' arriba)" if fallo_texto
+        else "(sin voz detectada)"]
     if cuadros:
         lin += ["", "## Cuadros (mirar solo los que hagan falta)"]
         for c in cuadros:

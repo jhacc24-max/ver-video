@@ -11,10 +11,10 @@ También es una skill de Claude: ver [`SKILL.md`](SKILL.md).
 ## Instalación
 
 ```bash
-pip install -U "yt-dlp[default,curl-cffi]" faster-whisper
+pip install -U "yt-dlp[default,curl-cffi]" faster-whisper "av<19"
 ```
 
-Además hace falta **ffmpeg** instalado en el sistema (Windows: `winget install ffmpeg`; Linux: `apt install ffmpeg`; Mac: `brew install ffmpeg`). `curl-cffi` hace falta para TikTok.
+Además hace falta **ffmpeg** instalado en el sistema (Windows: `winget install ffmpeg`; Linux: `apt install ffmpeg`; Mac: `brew install ffmpeg`). `curl-cffi` hace falta para TikTok. `av<19` es porque faster-whisper 1.2.1 falla al transcribir con PyAV 19 (`unexpected keyword argument 'metadata_errors'`).
 
 ## Uso
 
@@ -34,7 +34,7 @@ Opciones útiles:
 |---|---|
 | `--modelo large-v3-turbo` / `small` | Modelo de Whisper (turbo es mejor en español; small es más rápido en máquinas débiles) |
 | `--idioma es\|en\|auto` | Idioma de la voz (auto por defecto) |
-| `--por-minuto 9` | Tope de cuadros por minuto en modo escenas |
+| `--por-minuto 9` | Tope de cuadros por minuto en modo escenas (piso de 12 en total para videos cortos) |
 | `--ancho 512` | Lado mayor de cada cuadro en píxeles |
 | `--salida DIR` | Carpeta de trabajo (por defecto `/tmp/ver-video`) |
 | `--cookies-navegador chrome` | Para videos de X que piden iniciar sesión (usa tu navegador) |
