@@ -27,7 +27,7 @@ Instalación (una vez por máquina): `pip install -U "yt-dlp[default,curl-cffi]"
    - Lee `post.md` (la ruta sale en el resumen). Si con el texto basta, responde.
 2. **Si hace falta el video**:
    - Si el entorno puede bajarlo: `python3 -I ver_video.py "<enlace>" --modo audio` y lee `indice.md`.
-   - Si no puede (bloqueo de red), **pídele al usuario que lo baje él y lo suba**. Recuérdale el atajo: en el enlace de X cambia `x.com` por `d.fxtwitter.com` (o `d.fixupx.com`) y el navegador abre el video original; en el celular, mantener pulsado y guardar. Con el archivo: `python3 -I ver_video.py "<archivo>" --modo audio`.
+   - Si no puede (bloqueo de red), **pídele al usuario que lo baje él y lo suba**. Recuérdale el atajo: en el enlace de X cambia `x.com` por `d.fxtwitter.com` (o `d.fixupx.com`) y el navegador abre el video original; en el celular, mantener pulsado y guardar. Si pregunta cómo bajar en el celular o en Windows, apúntalo a `descargar/GUIA.md` del repo (Seal en Android, `descargar.bat` en Windows). Con el archivo: `python3 -I ver_video.py "<archivo>" --modo audio`.
 3. **Mira escenas solo si el video muestra cosas que no dice** (pantallas, código, menús, precios, textos):
    `python3 -I ver_video.py "<enlace o archivo>" --modo escenas --hoja`. Primero las hojas (12 cuadros por imagen); abre un cuadro suelto de `cuadros/` solo si tiene texto chico que importa.
 4. Responde lo que pidió (resumen, pasos, código, "qué aprender"), cita `[mm:ss]` del video y separa lo que dice el autor de lo que dicen las respuestas.

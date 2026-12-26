@@ -13,7 +13,7 @@ python3 -I leer_post.py "https://x.com/usuario/status/123" --hilo --respuestas 2
 python3 -I leer_post.py "https://www.tiktok.com/@usuario/video/123" --respuestas 20
 ```
 
-Para bajar un video de X uno mismo, sin instalar nada: en el enlace cambia `x.com` por `d.fxtwitter.com`.
+Para bajar un video de X uno mismo, sin instalar nada: en el enlace cambia `x.com` por `d.fxtwitter.com`. Para Android (Seal) y Windows (`descargar.bat`, doble clic) mira [`descargar/GUIA.md`](descargar/GUIA.md).
 
 También es una skill de Claude: ver [`SKILL.md`](SKILL.md).
 

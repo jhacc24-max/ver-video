@@ -20,6 +20,9 @@ markmap:
 - ✅ Archivo subido directo
 - ✅ Atajo d.fxtwitter.com (lo baja el usuario)
 - ✅ curl-cffi para TikTok
+- ✅ Guía Seal para Android
+- ✅ descargar.bat para Windows
+- ⏳ Probar descargar.bat en tu Windows
 ## Audio a texto
 - ✅ Subtítulos del sitio primero
 - ✅ Usa audio.py de lector-datos
@@ -42,6 +45,8 @@ markmap:
 - ✅ Repo público jhacc24-max/ver-video
 - ⏳ PR borrador leer_post
 ## Relaciones
+- descargar.bat para Windows -> Probar descargar.bat en tu Windows : falta
+- Guía Seal para Android -> Archivo subido directo : alimenta
 - x.com y api.fxtwitter.com bloqueados en Duet -> Probar leer_post.py con X real en Claude Code nube : bloquea
 - muse-xkit fijo en commit revisado 72602c6 -> X: post, hilo, perfil, respuestas (muse-xkit) : protege
 - Revisión muse-xkit (hosts, subprocesos) -> muse-xkit fijo en commit revisado 72602c6 : alimenta
