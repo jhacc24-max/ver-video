@@ -91,8 +91,11 @@ def conseguir(fuente: str, carpeta: Path, modo: str, cookies: str | None) -> tup
         err = (r.stderr or "").strip().splitlines()[-3:]
         pista = ""
         txt = " ".join(err)
-        if "403" in txt and "proxy" in txt.lower():
-            pista = "\nEl acceso a la red de este entorno no deja entrar a ese sitio."
+        if "No video could be found" in txt:
+            pista = "\nEse post no trae video: lee su texto con leer_post.py."
+        elif "403" in txt and "proxy" in txt.lower():
+            pista = ("\nEl acceso a la red de este entorno no deja entrar a ese sitio. Pídele al usuario que lo baje "
+                     "(X: cambiar x.com por d.fxtwitter.com en el enlace) y lo suba; luego pásale el archivo.")
         elif "IP address is blocked" in txt:
             pista = "\nEl sitio bloquea la IP de este entorno para esa publicación: prueba en tu laptop."
         elif re.search(r"log ?in\b|authenticat|NSFW|\bage\b", txt, re.I):

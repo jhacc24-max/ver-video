@@ -6,6 +6,15 @@ Toma un enlace de X, TikTok u otro sitio que lea yt-dlp, o un archivo local, y l
 - **Texto con marcas de tiempo** `[mm:ss]`: usa los subtítulos del sitio si los hay; si no, transcribe la voz con Whisper (faster-whisper).
 - **Escenas** (opcional): cuadros chicos solo cuando la imagen cambia, con tope por minuto y la frase hablada al lado. Con `--hoja` junta 12 cuadros por imagen para mirar todo de un vistazo.
 
+Y con `leer_post.py` lee primero el **texto** de un post de X (post, hilo, perfil y respuestas, con [muse-xkit](https://github.com/Jonnyhlkw/muse-xkit) fijo en un commit revisado) o de TikTok (descripción y comentarios), sin cuenta ni cookies:
+
+```bash
+python3 -I leer_post.py "https://x.com/usuario/status/123" --hilo --respuestas 20
+python3 -I leer_post.py "https://www.tiktok.com/@usuario/video/123" --respuestas 20
+```
+
+Para bajar un video de X uno mismo, sin instalar nada: en el enlace cambia `x.com` por `d.fxtwitter.com`. Para Android (Seal) y Windows (`descargar.bat`, doble clic) mira [`descargar/GUIA.md`](descargar/GUIA.md).
+
 También es una skill de Claude: ver [`SKILL.md`](SKILL.md).
 
 ## Instalación
